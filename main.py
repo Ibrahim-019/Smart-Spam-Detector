@@ -1,75 +1,172 @@
 # Smart Spam Detector
 # Introduction to AI Project
 
-spam_words = [
-    "win", "free", "prize", "urgent",
-    "claim", "congratulations", "password", "verify"
-]
+# Each suspicious word and its points
+spam_words = {
+    "win": 2,
+    "free": 2,
+    "prize": 2,
+    "urgent": 2,
+    "claim": 2,
+    "congratulations": 2,
+    "password": 2,
+    "verify": 2,
+}
 
-spam_points = [2, 2, 2, 2, 2, 2, 2, 2]
+LINK_POINTS = 3
+EXCLAMATION_POINTS = 2
 
-while True:
-    print("\n===== SMART SPAM DETECTOR =====")
 
-    original_message = input("Enter your message (or exit): ")
+# Function 1: Turn the message into a clean list of words
+def get_words(original_message):
 
-    if original_message.strip().lower() == "exit":
-        print("Program ended.")
-        break
+    message = original_message.lower()
+    cleaned = ""
 
-    if original_message.strip() == "":
-        print("Error: Message cannot be empty!")
-        continue
+    # Keep letters and numbers only, replace everything else with a space
+    for character in message:
+        if character.isalnum():
+            cleaned += character
+        else:
+            cleaned += " "
+
+    return cleaned.split()
+
+
+# Function 2: Check suspicious keywords
+def check_keywords(message_words, reasons):
+
+    score = 0
+
+    for word, points in spam_words.items():
+        if word in message_words:
+            score += points
+            reasons.append(word.capitalize() + " +" + str(points))
+
+    return score
+
+
+# Function 3: Check for links
+def has_link(original_message):
+
+    message = original_message.lower()
+
+    return "http://" in message or "https://" in message or "www." in message
+
+
+# Function 4: Analyze the message
+# Returns the score and the list of reasons
+def analyze_message(original_message):
 
     score = 0
     reasons = []
 
-    message = original_message.lower()
+    message_words = get_words(original_message)
 
-    # Remove common punctuation
-    message = message.replace("!", " ")
-    message = message.replace(",", " ")
-    message = message.replace(".", " ")
-    message = message.replace("?", " ")
-    message = message.replace(":", " ")
-
-    # Split message into words
-    message_words = message.split()
-
-    # Check suspicious keywords
-    for i in range(len(spam_words)):
-        if spam_words[i] in message_words:
-            score += spam_points[i]
-            reasons.append(spam_words[i])
+    # Check keywords
+    score += check_keywords(message_words, reasons)
 
     # Check suspicious links
-    if "http" in message or "www" in message:
-        score += 3
-        reasons.append("Suspicious link")
+    if has_link(original_message):
+        score += LINK_POINTS
+        reasons.append("link +" + str(LINK_POINTS))
 
-    # Check too many consecutive exclamation marks
+    # Check exclamation marks
     if "!!!" in original_message:
-        score += 2
-        reasons.append("Too many exclamation marks")
+        score += EXCLAMATION_POINTS
+        reasons.append('many "!" +' + str(EXCLAMATION_POINTS))
 
-    # Classify message
+    return score, reasons
+
+
+# Function 5: Classify the message
+def classify_message(score):
+
     if score < 3:
-        result = "SAFE"
-    elif score <= 5:
-        result = "MAYBE SAFE"
-    else:
-        result = "SPAM"
+        return "SAFE"
 
-    # Display results
-    print("\n===== ANALYSIS RESULT =====")
-    print("Risk Score:", score)
-    print("Classification:", result)
-    print("\nReasons:")
+    elif score <= 5:
+        return "MAYBE SPAM"
+
+    else:
+        return "SPAM"
+
+
+# Function 6: Display the result
+def display_result(original_message, score, result, reasons):
+
+    print("\nMessage:", original_message)
+    print("Risk score:", score)
 
     if len(reasons) > 0:
-        for reason in reasons:
-            print("-", reason)
+        print("Reasons:", ", ".join(reasons))
     else:
-        print("No suspicious signs detected.")
+        print("Reasons: No suspicious signs detected")
 
-    print("===========================")
+    print("Result:", result)
+
+
+# Function 7: Run test cases (expected result vs actual result)
+def run_tests():
+
+    # (message, expected score, expected result)
+    test_cases = [
+        ("Hello, how are you?", 0, "SAFE"),
+        ("Free prize", 4, "MAYBE SPAM"),
+        ("(FREE) offer; claim-now", 4, "MAYBE SPAM"),
+        ("Urgent: verify your password now", 6, "SPAM"),
+        ("WIN a FREE phone now!!! http://bit.ly/x", 9, "SPAM"),
+        ("awww cute", 0, "SAFE"),
+    ]
+
+    passed = 0
+
+    print("\n--- Test cases ---")
+
+    for message, expected_score, expected_result in test_cases:
+
+        score, reasons = analyze_message(message)
+        result = classify_message(score)
+
+        if score == expected_score and result == expected_result:
+            status = "PASS"
+            passed += 1
+        else:
+            status = "FAIL"
+
+        print("\nMessage:", message)
+        print("Expected:", expected_score, expected_result)
+        print("Actual:  ", score, result)
+        print("Status:  ", status)
+
+    print("\nPassed", passed, "of", len(test_cases), "tests")
+
+
+# Main Program
+def main():
+
+    print("Smart Spam Detector (type 'test' to run test cases, 'quit' to exit)")
+
+    while True:
+
+        original_message = input("\nEnter your message: ")
+
+        if original_message.strip().lower() == "quit":
+            print("Goodbye!")
+            break
+
+        if original_message.strip().lower() == "test":
+            run_tests()
+            continue
+
+        if original_message.strip() == "":
+            print("Error: Message cannot be empty!")
+            continue
+
+        score, reasons = analyze_message(original_message)
+        result = classify_message(score)
+        display_result(original_message, score, result, reasons)
+
+
+if __name__ == "__main__":
+    main()
